@@ -1,10 +1,22 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Six Drops | Ethan</title><style>
 *{box-sizing:border-box}body{background:#0d303b;color:#f4f3db;margin:0;font:1.05rem/1.55 system-ui,sans-serif}main,nav{width:min(760px,90%);margin:auto}nav{padding:1.2rem 0;display:flex;gap:1.25rem}a{color:#bde3cf}h1,h2{font-family:Georgia,serif;line-height:1.05}h1{font-size:clamp(3.5rem,9vw,6rem);margin:.35em 0}h2{font-size:1.8rem}.instrument{border:1px solid #83aaa5;background:#133f49;padding:clamp(1rem,3vw,2rem);border-radius:8px}.scale{position:relative;height:84px;margin:1rem 0;border:1px solid #668f91;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#497579 calc(10% - 1px) 10%)}.zone{position:absolute;top:22px;height:40px;background:#d1e299;border-radius:60% 25% 55% 25%}.pin{position:absolute;height:100%;border-left:3px solid white}.labels,.status,.actions{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.status{border-bottom:1px solid #64858a;padding-bottom:1rem}input{width:100%;accent-color:#d9eaa7}button{font:inherit;background:#daeab5;color:#15383a;border:0;border-radius:4px;padding:.65rem 1.2rem;cursor:pointer}button:disabled{opacity:.5}.actions{justify-content:flex-start;margin-top:1rem}.secondary{background:transparent;border:1px solid #8cb1a9;color:white}main{padding-bottom:3rem}li{margin:.4rem 0}
 select{font:inherit;padding:.45rem .6rem;max-width:100%;border-radius:4px;color:#15383a;background:#f2f5e4}
-progress{display:block;width:100%;height:1rem;accent-color:#d5eaa5}#cue{min-height:3em}#hooked{color:#d5eaa5}button:focus-visible{outline:3px solid white;outline-offset:3px}</style></head><body><nav><a href="index.html">About Ethan</a><a href="fishing.html">Fishing page</a></nav><main><h1>Six Drops</h1><p>Bring in the heaviest catch over six drops. Troll for salmon or anchor for halibut. Match the sonar depth to hook a fish, then work the line to land it.</p>
+progress{display:block;width:100%;height:1rem;accent-color:#d5eaa5}#cue{min-height:3em}#hooked{color:#d5eaa5}button:focus-visible{outline:3px solid white;outline-offset:3px}
+body{background:#102e36;color:#fff5d9;font-family:"Trebuchet MS",system-ui,sans-serif}
+main,nav{width:min(1120px,94%)}nav{font-size:.88rem;border-bottom:1px solid #406068}
+h1{font:900 clamp(3.8rem,8vw,6.4rem)/.92 system-ui,sans-serif;letter-spacing:-.075em;color:#ffd080;text-shadow:3px 4px #a14c40;margin:.28em 0 .12em}
+main>p{max-width:67ch;margin:.65rem 0 1.3rem}.instrument{border:2px solid #8da69b;background:#153b41;padding:0;overflow:hidden;box-shadow:0 7px #092229}
+.status{align-items:center;padding:.65rem 1.2rem;background:#092b34;font:700 .95rem/1.4 ui-monospace,monospace;color:#ffe5ab}
+.deck{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.viewport{margin:0;background:#063945;display:grid;align-content:center;position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.controls{padding:1rem 1.35rem}.controls p{margin:.55rem 0}.scale{height:22px;margin:.75rem 0 0}.zone{top:5px;height:10px;background:#ffc36d}.labels{font:.78rem ui-monospace,monospace}.actions{gap:.55rem;margin:.6rem 0}
+button{font-weight:750;background:#ffc071;color:#1a3032;border-radius:5px;box-shadow:0 3px #815032}button:active{transform:translateY(2px)}.secondary{box-shadow:none}#reset{font-size:.82rem;padding:.28rem .8rem}
+#hooked{margin:.5rem 0;color:#ffca78}#strain{font-weight:bold}#log li{background:#19424a;border-left:4px solid #7ad7be;padding:.5rem .8rem;margin:.35rem 0}#log{padding-left:1.8rem}
+@media(max-width:720px){.deck{grid-template-columns:1fr}.viewport canvas{max-height:290px;object-fit:contain}.controls{padding:.8rem 1rem}nav{padding:.7rem 0}}
+</style></head><body><nav><a href="index.html">About Ethan</a><a href="fishing.html">Fishing page</a></nav><main><h1>Six Drops</h1><p>Bring in the heaviest catch over six drops. Troll for salmon or anchor for halibut. Match the sonar depth to hook a fish, then work the line to land it.</p>
 <div class="instrument">
   <div class="status"><strong id="turn"></strong><span id="score"></span></div>
-  <div id="setup"><p><label for="method">Fishing method</label><br><select id="method"><option value="salmon">Troll for salmon</option><option value="halibut">Anchor for halibut</option></select></p>
+  <div class="deck"><figure class="viewport"><canvas id="water" width="360" height="208" aria-label="Fishing boat and underwater view of your line at Clover Pass"></canvas></figure><div class="controls"><div id="setup"><p><label for="method">Fishing method</label><br><select id="method"><option value="salmon">Troll for salmon</option><option value="halibut">Anchor for halibut</option></select></p>
   <p id="reading"></p>
   <div class="scale" aria-hidden="true"><i class="zone" id="zone"></i><i class="pin" id="pin"></i></div>
   <div class="labels"><span>Surface</span><span id="limit"></span></div>
@@ -13,12 +25,73 @@ progress{display:block;width:100%;height:1rem;accent-color:#d5eaa5}#cue{min-heig
   <div class="actions"><button id="cast"></button></div></div>
   <section id="fight" hidden aria-labelledby="hooked"><h2 id="hooked"></h2><p id="cue" aria-live="polite"></p><label for="line">Line out</label> <strong id="feet"></strong><progress id="line"></progress><p id="strain"></p><div class="actions"><button id="reel">Reel in</button><button id="ease" class="secondary">Ease off</button></div></section>
   <div class="actions"><button class="secondary" id="reset">New trip</button></div>
-</div>
+</div></div></div>
 <section aria-live="polite"><h2 id="heading">Catch log</h2><ol id="log"></ol></section></main>
 <script>
 const el = id => document.getElementById(id);
 const roll = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 let drops, pounds, school, bottom, fight;
+
+
+const canvas = el('water');
+const ctx = canvas.getContext('2d');
+const stillWater = window.matchMedia('(prefers-reduced-motion: reduce)');
+function rect(x,y,w,h,color) {
+  ctx.fillStyle=color;
+  ctx.fillRect(Math.round(x),Math.round(y),w,h);
+}
+function shape(points,color) {
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  points.forEach(([x,y],i)=>i ? ctx.lineTo(Math.round(x),Math.round(y)) : ctx.moveTo(Math.round(x),Math.round(y)));
+  ctx.closePath();
+  ctx.fill();
+}
+function fishSprite(x,y,size,flat) {
+  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(size,size);
+  const body=flat?'#d8aa70':'#f3a08a';
+  shape([[-18,0],[-27,-8],[-25,1],[-27,9],[-17,4],[-9,8],[4,9],[16,5],[21,0],[14,-5],[1,-8],[-9,-6]],body);
+  shape([[-11,-5],[-2,-13],[4,-7],[14,-4],[19,-1],[2,-4]],flat?'#99744f':'#568d8d');
+  shape([[-11,4],[6,6],[15,3],[8,8],[-3,9]],'#ffdfad');
+  rect(12,-3,2,2,'#152f3a');rect(-1,1,3,1,'#875e51');
+  ctx.restore();
+}
+function drawSea(time) {
+  const tick=stillWater.matches?0:time/1000;
+  const sea=64, w=360,h=208;
+  const sky=ctx.createLinearGradient(0,0,0,sea);sky.addColorStop(0,'#f59583');sky.addColorStop(1,'#ffe4a6');
+  rect(0,0,w,sea,sky);
+  ctx.fillStyle='#fff1b9';ctx.beginPath();ctx.arc(278,30,18,0,Math.PI*2);ctx.fill();
+  shape([[0,49],[28,31],[41,38],[69,16],[89,39],[122,22],[152,42],[185,13],[216,41],[238,29],[275,49],[303,33],[339,48],[360,38],[360,66],[0,66]],'#8b8291');
+  shape([[53,32],[69,16],[81,30],[72,27],[67,29],[68,24]],'#ffdec2');
+  shape([[166,30],[185,13],[199,28],[188,24],[184,27],[183,21]],'#ffe1c8');
+  shape([[0,40],[24,50],[56,42],[97,59],[137,50],[165,60],[216,48],[247,56],[295,43],[324,51],[360,36],[360,67],[0,67]],'#496871');
+  for(let i=0;i<89;i++){let x=i*4.2,y=54+5*Math.sin(i*.13),s=4+((i*17)%8);shape([[x-s/2,65],[x,y-s],[x+s/2,65]],'#285658')}
+  const water=ctx.createLinearGradient(0,sea,0,h);water.addColorStop(0,'#47baa8');water.addColorStop(.38,'#167d83');water.addColorStop(1,'#0b384c');rect(0,sea,w,h-sea,water);
+  for(let i=0;i<7;i++){let x=i*66-30;shape([[x,sea],[x+20,sea],[x-33,h],[x-61,h]],'rgba(183,255,219,.065)')}
+  for(let i=0;i<43;i++){let x=(i*73+tick*(2+i%3))%w,y=sea+(i*17)%19;rect(x,y,3+i%11,1,'#80d5bc')}
+  shape([[0,185],[50,197],[98,192],[146,204],[202,197],[264,187],[301,194],[360,177],[360,208],[0,208]],'#214e52');
+  for(let i=0;i<20;i++){let x=(i*79)%w,y=190+(i*9)%17;rect(x,y,4+i%8,2,'#59796b')}
+  const bob=Math.round(Math.sin(tick*2));ctx.save();ctx.translate(0,bob);
+  shape([[95,57],[148,57],[141,65],[108,66],[99,62]],'#933e37');
+  rect(97,56,51,3,'#ffcb7d');rect(108,47,22,9,'#fff1c8');rect(110,48,7,5,'#385763');rect(120,48,7,5,'#385763');rect(106,45,26,3,'#273f47');
+  shape([[134,56],[152,42],[164,40],[152,44],[137,57]],'#3b414a');ctx.restore();
+  const flat=el('method').value==='halibut';
+  const limit=flat?300:100, selected=Number(el(flat?'depth':'rod').value);
+  const hookY=fight?80+100*fight.left/fight.length:76+selected/limit*107;
+  const hookX=165+Math.sin(tick*1.6)*(fight?5:1);
+  ctx.strokeStyle=fight&&fight.strain>=3?'#ff9c84':'#d6eee0';ctx.lineWidth=.85;ctx.beginPath();ctx.moveTo(164,40+bob);ctx.lineTo(hookX,hookY);ctx.stroke();
+  rect(hookX-1,hookY,3,4,'#ffcb6e');
+  if(fight){fishSprite(hookX-22,hookY,flat?1.35:1.05,flat)}
+  else if(flat){fishSprite(238+8*Math.sin(tick),181,1.12,true)}
+  else{for(let i=0;i<3;i++)fishSprite(207+i*35+8*Math.sin(tick*.8+i),76+school/100*101+(i%2)*8,.57,false)}
+  for(let i=0;i<10;i++){let x=(i*59)%w,y=185-(i*17+tick*7)%94;rect(x,y,2,2,'#79b9af')}
+}
+let previousFrame=-100;
+function animate(time){
+  if(time-previousFrame>=100){drawSea(time);previousFrame=time}
+  if(!stillWater.matches)requestAnimationFrame(animate);
+}
 
 function newReading() {
   school = [15, 50, 80][roll(0, 2)] + roll(-8, 8);
@@ -29,6 +102,7 @@ function render() {
   const limit = trolling ? 100 : 300;
   const target = trolling ? school : bottom;
   const selected = Number(el(trolling ? 'rod' : 'depth').value);
+  drawSea(performance.now());
   el('turn').textContent = drops === 6 ? 'Trip complete' : 'Drop ' + (drops + 1) + ' of 6';
   el('score').textContent = 'Total catch · ' + pounds + ' lb';
   el('reading').textContent = trolling
@@ -70,6 +144,7 @@ function fish() {
   el('reel').focus();
 }
 function showFight(feedback) {
+  drawSea(performance.now());
   const cue = fight.pulling
     ? (fight.species === 'salmon' ? 'The salmon runs. The rod bends hard.' : 'The halibut dives. The line is tight.')
     : 'The pull softens. You have room to reel.';
@@ -136,4 +211,6 @@ el('reel').onclick = () => workLine(true);
 el('ease').onclick = () => workLine(false);
 el('reset').onclick = reset;
 reset();
+requestAnimationFrame(animate);
+stillWater.addEventListener("change",()=>{if(!stillWater.matches)requestAnimationFrame(animate);else drawSea(0)});
 </script></body></html>
