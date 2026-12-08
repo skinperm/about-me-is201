@@ -13,8 +13,8 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.controls{
 button{font-weight:750;background:#ffc071;color:#1a3032;border-radius:5px;box-shadow:0 3px #815032}button:active{transform:translateY(2px)}.secondary{box-shadow:none}#reset{font-size:.82rem;padding:.28rem .8rem}
 #hooked{margin:.5rem 0;color:#ffca78}#strain{font-weight:bold}#log li{background:#19424a;border-left:4px solid #7ad7be;padding:.5rem .8rem;margin:.35rem 0}#log{padding-left:1.8rem}
 @media(max-width:720px){.deck{grid-template-columns:1fr}.viewport canvas{max-height:290px;object-fit:contain}.controls{padding:.8rem 1rem}nav{padding:.7rem 0}}
-</style></head><body><nav><a href="index.html">About Ethan</a><a href="fishing.html">Fishing page</a></nav><main><h1>Six Drops</h1><p>Bring in the heaviest catch over six drops. Troll for salmon or anchor for halibut. Match the sonar depth to hook a fish, then work the line to land it.</p>
-<div class="instrument">
+.daily{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;color:#ffdc9c;margin:1rem 0 .5rem}.daily span{color:#cae9dc}#meter{position:relative;height:2.2rem;background:#0c2930;border:1px solid #83aaa5;overflow:hidden}#meter>*{position:absolute;height:100%;top:0}#band{background:repeating-linear-gradient(135deg,#3d9b87 0 5px,#256d64 5px 10px)}#sweet{background:#ffbd67}#needle{width:4px;transform:translateX(-50%);background:white;box-shadow:0 0 0 1px #193743}#callout{font-weight:bold}#shareText{overflow-wrap:anywhere}</style></head><body><nav><a href="index.html">About Ethan</a><a href="fishing.html">Fishing page</a></nav><main><h1>Six Drops</h1><p>Fish today’s six drops against a friend. Land a fish for one point per pound. A perfect hookset adds 25 points when you land it.</p>
+<div class="daily"><strong id="challenge"></strong><span id="best"></span></div><div class="instrument">
   <div class="status"><strong id="turn"></strong><span id="score"></span></div>
   <div class="deck"><figure class="viewport"><canvas id="water" width="360" height="208" aria-label="Fishing boat and underwater view of your line at Clover Pass"></canvas></figure><div class="controls"><div id="setup"><p><label for="method">Fishing method</label><br><select id="method"><option value="salmon">Troll for salmon</option><option value="halibut">Anchor for halibut</option></select></p>
   <p id="reading"></p>
@@ -23,13 +23,50 @@ button{font-weight:750;background:#ffc071;color:#1a3032;border-radius:5px;box-sh
   <p id="rods"><label for="rod">Rod to fish</label><br><select id="rod"><option value="15">Surface rod · 15 ft</option><option value="50">Downrigger · 50 ft</option><option value="80">Downrigger · 80 ft</option></select></p>
   <p id="rig" hidden><label for="depth">Rig depth · <strong id="value"></strong></label><input id="depth" type="range" min="180" max="300" step="5" value="225"></p>
   <div class="actions"><button id="cast"></button></div></div>
-  <section id="fight" hidden aria-labelledby="hooked"><h2 id="hooked"></h2><p id="cue" aria-live="polite"></p><label for="line">Line out</label> <strong id="feet"></strong><progress id="line"></progress><p id="strain"></p><div class="actions"><button id="reel">Reel in</button><button id="ease" class="secondary">Ease off</button></div></section>
+  <section id="strike" hidden><h2>Fish biting!</h2><p>Set the hook when the needle reaches the striped band. Aim for the gold center for a perfect hookset.</p><div id="meter" aria-hidden="true"><i id="band"></i><i id="sweet"></i><b id="needle"></b></div><p id="callout" aria-live="off"></p><button id="setHook">Set hook</button></section><section id="fight" hidden aria-labelledby="hooked"><h2 id="hooked"></h2><p id="cue" aria-live="polite"></p><label for="line">Line out</label> <strong id="feet"></strong><progress id="line"></progress><p id="strain"></p><div class="actions"><button id="reel">Reel in</button><button id="ease" class="secondary">Ease off</button></div></section>
   <div class="actions"><button class="secondary" id="reset">New trip</button></div>
 </div></div></div>
-<section aria-live="polite"><h2 id="heading">Catch log</h2><ol id="log"></ol></section></main>
+<section aria-live="polite"><h2 id="heading">Catch log</h2><ol id="log"></ol><button id="share" hidden>Copy challenge result</button><p id="shareText" role="status"></p></section></main>
 <script>
 const el = id => document.getElementById(id);
-const roll = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+let day, seed, points, bite, dailyBest;
+function seedDrop() {
+  seed = (Number(day.replaceAll('-', '')) ^ Math.imul(drops + 1, 2654435761)) >>> 0;
+}
+function roll(min, max) {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return min + Math.floor(seed / 4294967296 * (max - min + 1));
+}
+function readBest() {
+  try { return Number(localStorage.getItem('six-drops-best-' + day)) || 0; }
+  catch { return 0; }
+}
+function needlePosition(now) {
+  const phase = ((now - bite.start) / bite.speed) % 2;
+  return 100 * (1 - Math.abs(phase - 1));
+}
+function setHook() {
+  if (!bite) return;
+  const distance = Math.abs(needlePosition(performance.now()) - bite.center);
+  const {salmon, radius} = bite;
+  cancelAnimationFrame(bite.frame);
+  bite = null;
+  el('strike').hidden = true;
+  if (distance > radius) {
+    finishDrop('Missed the hookset. The fish shook free.', 0);
+    el(drops === 6 ? 'reset' : 'cast').focus();
+    return;
+  }
+  beginFight(salmon, distance <= 5);
+}
+function updateNeedle() {
+  if (!bite) return;
+  const pos = needlePosition(performance.now());
+  el('needle').style.left = pos + '%';
+  const distance = Math.abs(pos - bite.center);
+  el('callout').textContent = distance <= 5 ? 'Perfect!' : distance <= bite.radius ? 'Strike!' : 'Wait…';
+  bite.frame = requestAnimationFrame(updateNeedle);
+}
 let drops, pounds, school, bottom, fight;
 
 
@@ -94,6 +131,7 @@ function animate(time){
 }
 
 function newReading() {
+  seedDrop();
   school = [15, 50, 80][roll(0, 2)] + roll(-8, 8);
   bottom = roll(40, 60) * 5;
 }
@@ -104,7 +142,7 @@ function render() {
   const selected = Number(el(trolling ? 'rod' : 'depth').value);
   drawSea(performance.now());
   el('turn').textContent = drops === 6 ? 'Trip complete' : 'Drop ' + (drops + 1) + ' of 6';
-  el('score').textContent = 'Total catch · ' + pounds + ' lb';
+  el('score').textContent = points + ' pts · ' + pounds + ' lb';
   el('reading').textContent = trolling
     ? 'Sonar marks at ' + school + ' ft. Which of the three trolling rods runs closest to the school?'
     : 'Anchored in ' + bottom + ' ft of water. Lower the circle hook and circle weight to bottom, then bounce the rig for a chance at a bite.';
@@ -119,7 +157,7 @@ function render() {
   for (const id of ['method', 'cast', 'rod', 'depth']) el(id).disabled = drops === 6;
 }
 function fish() {
-  if (drops === 6 || fight) return;
+  if (drops === 6 || fight || bite) return;
   const salmon = el('method').value === 'salmon';
   const depth = Number(el(salmon ? 'rod' : 'depth').value);
   if (salmon && Math.abs(depth - school) > 10) {
@@ -134,13 +172,24 @@ function fish() {
     finishDrop('Bottom contact, but too much slack to feel the bite.', 0);
     return;
   }
+  bite = {salmon, center:roll(32,68), radius:salmon ? 23 : 16, speed:salmon ? 1300 : 1000, start:performance.now()};
+  for (const [id, radius] of [['band', bite.radius], ['sweet', 5]]) {
+    el(id).style.left = (bite.center - radius) + '%';
+    el(id).style.width = (2 * radius) + '%';
+  }
+  el('setup').hidden = true;
+  el('strike').hidden = false;
+  el('setHook').focus();
+  updateNeedle();
+}
+function beginFight(salmon, perfect) {
   const length = salmon ? 36 : 60;
   fight = { species: salmon ? 'salmon' : 'halibut', weight: salmon ? roll(9,24) : roll(30,85),
-    length, left: length, strain: 1, pulling: !salmon, pulls: 0 };
+    perfect, length, left: length, strain: 1, pulling: !salmon, pulls: 0 };
   el('setup').hidden = true;
   el('fight').hidden = false;
   el('hooked').textContent = salmon ? 'Salmon on!' : 'Halibut on!';
-  showFight('You feel a strike.');
+  showFight(perfect ? 'Perfect hookset! Land it for +25.' : 'Hook set!');
   el('reel').focus();
 }
 function showFight(feedback) {
@@ -177,6 +226,9 @@ function workLine(reeling) {
   showFight(feedback);
 }
 function finishDrop(report, weight) {
+  const bonus = weight && fight?.perfect ? 25 : 0;
+  points += weight + bonus;
+  if (bonus) report += ' +25 perfect hookset.';
   fight = null;
   el('fight').hidden = true;
   el('setup').hidden = false;
@@ -186,10 +238,26 @@ function finishDrop(report, weight) {
   row.textContent = 'Drop ' + drops + ' · ' + report;
   el('log').prepend(row);
   if (drops < 6) newReading();
-  else el('heading').textContent = 'Trip complete · ' + pounds + ' lb landed';
+  else {
+    dailyBest = Math.max(points, dailyBest, readBest());
+    try {localStorage.setItem('six-drops-best-' + day, String(dailyBest));} catch {}
+    el('best').textContent = 'Device best · ' + dailyBest + ' pts';
+    el('heading').textContent = 'Trip complete · ' + points + ' pts';
+    el('share').hidden = false;
+  }
   render();
 }
 function reset() {
+  if (bite) cancelAnimationFrame(bite.frame);
+  bite = null;
+  points = 0;
+  day = new Date().toISOString().slice(0,10);
+  dailyBest = readBest();
+  el('challenge').textContent = 'Daily derby · ' + day + ' UTC';
+  el('best').textContent = 'Device best · ' + dailyBest + ' pts';
+  el('strike').hidden = true;
+  el('share').hidden = true;
+  el('shareText').textContent = '';
   fight = null;
   el("setup").hidden = false;
   el("fight").hidden = true;
@@ -207,6 +275,12 @@ el('depth').oninput = render;
 el('method').onchange = render;
 el('rod').onchange = render;
 el('cast').onclick = fish;
+el('setHook').onclick = setHook;
+el('share').onclick = async () => {
+  const result = 'Six Drops · ' + day + ' UTC · ' + points + ' pts · ' + pounds + ' lb. Can you beat my six drops? ' + location.href.split(/[?#]/)[0];
+  try {await navigator.clipboard.writeText(result);el('shareText').textContent = 'Result copied.';}
+  catch {el('shareText').textContent = result;}
+};
 el('reel').onclick = () => workLine(true);
 el('ease').onclick = () => workLine(false);
 el('reset').onclick = reset;
