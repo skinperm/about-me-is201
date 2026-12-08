@@ -1,0 +1,19 @@
+body {
+  background-color: aliceblue;
+}
+h1 {
+  color: navy;
+  font-family: Georgia, serif;
+}
+h2 {
+  color: darkgreen;
+}
+
+p {
+  line-height: 1.6;
+}
+.section {
+  max-width: 800px;
+  margin: 24px auto;
+  padding: 16px;
+}

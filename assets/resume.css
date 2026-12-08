@@ -1,0 +1,17 @@
+.resume {max-width: 1020px; padding-bottom: 3rem;}
+.resume-heading {padding: clamp(2rem, 5vw, 4.5rem) 0 2rem; border-bottom: 3px solid #214a49;}
+.resume-heading h1 {font-size: clamp(3rem, 7vw, 6rem); margin: 0 0 1rem;}
+.summary {max-width: 65ch; font-size: 1.18rem; margin: 0;}
+.resume-columns {display: grid; grid-template-columns: 1.7fr 1fr; gap: clamp(2.25rem, 6vw, 6rem); padding-top: 2.25rem;}
+.resume-columns section + section {margin-top: 2rem;}
+.resume-columns h2 {font: 700 .9rem/1.4 Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #285751; padding-bottom: .55rem; border-bottom: 1px solid #bdc4bc; margin-bottom: 1rem;}
+.resume-columns h3 {font-size: 1.55rem; margin: 0 0 .25rem;}
+.resume-columns p {margin: .3rem 0;}
+.resume-columns article + article {margin-top: 1.4rem;}
+.organization {font-weight: 600;}
+.resume-columns ul {padding-left: 1.2em; margin: .55rem 0;}
+.resume-columns li + li {margin-top: .3rem;}
+.gpa {color: #285751;}
+.gpa strong {font: 2.25rem Georgia, serif;}
+@media (max-width: 720px) {.resume-columns {display:flex;flex-direction:column;} .resume-columns aside {order:-1;}}
+@media print {header, footer, .skip {display:none;} .resume {width:100%;} .resume-heading {padding:0 0 1rem;} .resume-columns {display:grid;gap:2rem;} article, aside section {break-inside:avoid;}}

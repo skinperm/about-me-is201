@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Six Drops | Ethan</title><style>
+*{box-sizing:border-box}body{background:#0d303b;color:#f4f3db;margin:0;font:1.05rem/1.55 system-ui,sans-serif}main,nav{width:min(760px,90%);margin:auto}nav{padding:1.2rem 0;display:flex;gap:1.25rem}a{color:#bde3cf}h1,h2{font-family:Georgia,serif;line-height:1.05}h1{font-size:clamp(3.5rem,9vw,6rem);margin:.35em 0}h2{font-size:1.8rem}.instrument{border:1px solid #83aaa5;background:#133f49;padding:clamp(1rem,3vw,2rem);border-radius:8px}.scale{position:relative;height:84px;margin:1rem 0;border:1px solid #668f91;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#497579 calc(10% - 1px) 10%)}.zone{position:absolute;top:22px;height:40px;background:#d1e299;border-radius:60% 25% 55% 25%}.pin{position:absolute;height:100%;border-left:3px solid white}.labels,.status,.actions{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.status{border-bottom:1px solid #64858a;padding-bottom:1rem}input{width:100%;accent-color:#d9eaa7}button{font:inherit;background:#daeab5;color:#15383a;border:0;border-radius:4px;padding:.65rem 1.2rem;cursor:pointer}button:disabled{opacity:.5}.actions{justify-content:flex-start;margin-top:1rem}.secondary{background:transparent;border:1px solid #8cb1a9;color:white}main{padding-bottom:3rem}li{margin:.4rem 0}
+select{font:inherit;padding:.45rem .6rem;max-width:100%;border-radius:4px;color:#15383a;background:#f2f5e4}
+</style></head><body><nav><a href="index.html">About Ethan</a><a href="fishing.html">Fishing page</a></nav><main><h1>Six Drops</h1><p>Bring in the heaviest catch over six drops. Troll for salmon or anchor for halibut. You can switch methods between drops.</p>
+<div class="instrument">
+  <div class="status"><strong id="turn"></strong><span id="score"></span></div>
+  <p><label for="method">Fishing method</label><br><select id="method"><option value="salmon">Troll for salmon</option><option value="halibut">Anchor for halibut</option></select></p>
+  <p id="reading"></p>
+  <div class="scale" aria-hidden="true"><i class="zone" id="zone"></i><i class="pin" id="pin"></i></div>
+  <div class="labels"><span>Surface</span><span id="limit"></span></div>
+  <p id="rods"><label for="rod">Rod to fish</label><br><select id="rod"><option value="15">Surface rod · 15 ft</option><option value="50">Downrigger · 50 ft</option><option value="80">Downrigger · 80 ft</option></select></p>
+  <p id="rig" hidden><label for="depth">Rig depth · <strong id="value"></strong></label><input id="depth" type="range" min="180" max="300" step="5" value="225"></p>
+  <div class="actions"><button id="cast"></button><button class="secondary" id="reset">New trip</button></div>
+</div>
+<section aria-live="polite"><h2 id="heading">Catch log</h2><ol id="log"></ol></section></main>
+<script>
+const el = id => document.getElementById(id);
+const roll = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+let drops, pounds, school, bottom;
+
+function newReading() {
+  school = [15, 50, 80][roll(0, 2)] + roll(-8, 8);
+  bottom = roll(40, 60) * 5;
+}
+function render() {
+  const trolling = el('method').value === 'salmon';
+  const limit = trolling ? 100 : 300;
+  const target = trolling ? school : bottom;
+  const selected = Number(el(trolling ? 'rod' : 'depth').value);
+  el('turn').textContent = drops === 6 ? 'Trip complete' : 'Drop ' + (drops + 1) + ' of 6';
+  el('score').textContent = 'Total catch · ' + pounds + ' lb';
+  el('reading').textContent = trolling
+    ? 'Sonar marks at ' + school + ' ft. Which of the three trolling rods runs closest to the school?'
+    : 'Anchored in ' + bottom + ' ft of water. Lower the circle hook and circle weight to bottom, then bounce the rig for a chance at a bite.';
+  el('rods').hidden = !trolling;
+  el('rig').hidden = trolling;
+  el('limit').textContent = limit + ' feet';
+  el('value').textContent = selected + ' ft';
+  el('zone').style.left = (Math.min(target / limit * 100, 97) - 2) + '%';
+  el('zone').style.width = '4%';
+  el('pin').style.left = 'calc(' + selected / limit * 100 + '% - 1px)';
+  el('cast').textContent = trolling ? 'Troll this rod' : 'Bounce the weight';
+  for (const id of ['method', 'cast', 'rod', 'depth']) el(id).disabled = drops === 6;
+}
+function fish() {
+  if (drops === 6) return;
+  let weight = 0;
+  let report;
+  if (el('method').value === 'salmon') {
+    const depth = Number(el('rod').value);
+    const gap = Math.abs(school - depth);
+    if (gap <= 10) weight = roll(9, 24);
+    report = depth + ' ft rod · ' + (weight ? weight + ' lb salmon' : 'The school passed ' + gap + ' ft from this rod.');
+  } else {
+    const depth = Number(el('depth').value);
+    if (depth < bottom) report = 'Weight stopped ' + (bottom - depth) + ' ft above bottom.';
+    else {
+      if (roll(1, 4) === 1) weight = roll(30, 85);
+      report = 'Bottom contact at ' + bottom + ' ft · ' + (weight ? weight + ' lb halibut' : 'Bounced the weight, no bite this drop.');
+    }
+  }
+  drops++;
+  pounds += weight;
+  const row = document.createElement('li');
+  row.textContent = 'Drop ' + drops + ' · ' + report;
+  el('log').prepend(row);
+  if (drops < 6) newReading();
+  else el('heading').textContent = 'Trip complete · ' + pounds + ' lb landed';
+  render();
+}
+function reset() {
+  drops = 0;
+  pounds = 0;
+  el('method').value = 'salmon';
+  el('rod').value = '15';
+  el('depth').value = '225';
+  el('log').replaceChildren();
+  el('heading').textContent = 'Catch log';
+  newReading();
+  render();
+}
+el('depth').oninput = render;
+el('method').onchange = render;
+el('rod').onchange = render;
+el('cast').onclick = fish;
+el('reset').onclick = reset;
+reset();
+</script></body></html>
